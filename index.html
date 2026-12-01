@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    name="description"
+    content="Plataforma interactiva de práctica, guía de estudio y simulacro de Examen Final para Lenguajes III - Ingeniería en Informática (UCASAL)."
+  />
+  <title>Lenguajes III | Simulador de Examen Final - UCASAL</title>
+
+  <!-- Tipografías académicas y monoespaciadas para bloques de código -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Hoja de estilos principal (ruta relativa limpia para Vercel) -->
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- =====================================================================
+       ENCABEZADO PRINCIPAL Y NAVEGACIÓN DE LA SPA (STICKY)
+       ===================================================================== -->
+  <header class="app-header">
+    <div class="container header-top">
+      <div class="brand">
+        <div class="brand-emblem" aria-hidden="true">L3</div>
+        <div class="brand-text">
+          <span class="brand-institution">Ingeniería en Informática · UCASAL</span>
+          <h1 class="brand-title">Lenguajes III — Examen Final</h1>
+        </div>
+      </div>
+
+      <!-- Reloj regresivo global siempre visible cuando hay un simulacro activo -->
+      <button
+        type="button"
+        id="global-timer-pill"
+        class="global-timer-pill hidden"
+        title="Volver al simulacro en curso"
+        aria-live="polite"
+      >
+        <span class="timer-dot" aria-hidden="true"></span>
+        <span class="timer-label">Tiempo restante:</span>
+        <strong id="global-timer-display">30:00</strong>
+      </button>
+    </div>
+
+    <!-- Menú de pestañas entre los 3 modos -->
+    <div class="nav-wrapper">
+      <div class="container">
+        <nav class="mode-nav" role="tablist" aria-label="Modos de estudio">
+          <button
+            type="button"
+            class="nav-tab active"
+            role="tab"
+            aria-selected="true"
+            aria-controls="view-practice"
+            data-mode="practice"
+          >
+            <span class="nav-icon" aria-hidden="true">✍️</span>
+            <span>Modo Práctica</span>
+          </button>
+          <button
+            type="button"
+            class="nav-tab"
+            role="tab"
+            aria-selected="false"
+            aria-controls="view-study"
+            data-mode="study"
+          >
+            <span class="nav-icon" aria-hidden="true">📖</span>
+            <span>Modo Repaso</span>
+          </button>
+          <button
+            type="button"
+            class="nav-tab"
+            role="tab"
+            aria-selected="false"
+            aria-controls="view-exam"
+            data-mode="exam"
+          >
+            <span class="nav-icon" aria-hidden="true">⏱️</span>
+            <span>Simulacro de Examen</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       CONTENIDO PRINCIPAL DE LA APLICACIÓN
+       ===================================================================== -->
+  <main class="app-main container">
+    <!-- ===================================================================
+         MODO 1: PRÁCTICA GENERAL
+         =================================================================== -->
+    <section id="view-practice" class="mode-view active" role="tabpanel">
+      <!-- Panel de estadísticas y acciones rápidas -->
+      <div class="panel-card stats-bar">
+        <div class="stats-metrics">
+          <div class="metric-item">
+            <span class="metric-label">Verificadas</span>
+            <strong id="practice-stat-verified" class="metric-value">0 / 30</strong>
+          </div>
+          <div class="metric-item metric-success">
+            <span class="metric-label">Aciertos</span>
+            <strong id="practice-stat-correct" class="metric-value">0</strong>
+          </div>
+          <div class="metric-item metric-danger">
+            <span class="metric-label">Errores</span>
+            <strong id="practice-stat-wrong" class="metric-value">0</strong>
+          </div>
+          <div class="metric-item">
+            <span class="metric-label">Efectividad</span>
+            <strong id="practice-stat-rate" class="metric-value">0%</strong>
+          </div>
+        </div>
+
+        <div class="stats-actions">
+          <button type="button" id="btn-verify-all-practice" class="btn btn-outline">
+            Verificar seleccionadas
+          </button>
+          <button type="button" id="btn-reset-practice" class="btn btn-secondary">
+            Reiniciar respuestas
+          </button>
+        </div>
+      </div>
+
+      <!-- Controles de filtrado por tema, tipo y búsqueda -->
+      <div class="panel-card filters-bar">
+        <div class="filter-group">
+          <span class="filter-title">Filtrar por unidad / tema:</span>
+          <div id="practice-topic-chips" class="topic-chips" role="group" aria-label="Filtrar por tema">
+            <!-- Renderizado dinámicamente desde app.js -->
+          </div>
+        </div>
+
+        <div class="filter-controls-row">
+          <div class="search-box">
+            <input
+              type="search"
+              id="practice-search-input"
+              class="form-input"
+              placeholder="Buscar concepto (ej. fetch, Bootstrap, array, Git, CRUD...)"
+              aria-label="Buscar pregunta en Modo Práctica"
+            />
+          </div>
+          <div class="select-box">
+            <select id="practice-type-select" class="form-select" aria-label="Filtrar por tipo de pregunta">
+              <option value="ALL">Todos los tipos</option>
+              <option value="single">Selección Única</option>
+              <option value="multiple">Selección Múltiple</option>
+              <option value="boolean">Verdadero / Falso</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Listado dinámico de tarjetas de práctica -->
+      <div id="practice-questions-list" class="questions-stack"></div>
+    </section>
+
+    <!-- ===================================================================
+         MODO 2: REPASO (GUÍA DE ESTUDIO RÁPIDA)
+         =================================================================== -->
+    <section id="view-study" class="mode-view hidden" role="tabpanel">
+      <div class="panel-card study-banner">
+        <div class="study-banner-content">
+          <h2>Guía de Estudio y Repaso Rápido</h2>
+          <p>
+            Consultá las <strong>30 preguntas del banco oficial y de trabajos prácticos</strong> con sus respuestas
+            correctas resaltadas y su fundamentación teórica lista para repasar antes de rendir.
+          </p>
+        </div>
+
+        <div class="filter-group">
+          <span class="filter-title">Filtrar guía por tema:</span>
+          <div id="study-topic-chips" class="topic-chips" role="group" aria-label="Filtrar repaso por tema">
+            <!-- Renderizado dinámicamente desde app.js -->
+          </div>
+        </div>
+
+        <div class="filter-controls-row">
+          <div class="search-box">
+            <input
+              type="search"
+              id="study-search-input"
+              class="form-input"
+              placeholder="Filtrar guía por palabra clave..."
+              aria-label="Buscar en guía de estudio"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div id="study-questions-list" class="questions-stack"></div>
+    </section>
+
+    <!-- ===================================================================
+         MODO 3: SIMULACRO DE EXAMEN FINAL
+         =================================================================== -->
+    <section id="view-exam" class="mode-view hidden" role="tabpanel">
+      <!-- 3.A Pantalla Inicial del Simulacro -->
+      <div id="exam-intro" class="panel-card exam-intro-card">
+        <div class="exam-badge">CONDICIONES DE EVALUACIÓN FINAL</div>
+        <h2>Simulacro de Examen Final — Lenguajes III</h2>
+        <p class="exam-lead">
+          Poné a prueba tus conocimientos en condiciones reales de evaluación académica antes de rendir la mesa final.
+        </p>
+
+        <div class="exam-rules-grid">
+          <div class="rule-box">
+            <span class="rule-icon" aria-hidden="true">🎲</span>
+            <div>
+              <h3>12 Preguntas Aleatorias</h3>
+              <p>Selección al azar del banco integrando Selección Única, Selección Múltiple y Verdadero/Falso.</p>
+            </div>
+          </div>
+          <div class="rule-box">
+            <span class="rule-icon" aria-hidden="true">⏳</span>
+            <div>
+              <h3>30:00 Minutos</h3>
+              <p>Temporizador regresivo continuo en la barra superior. Al llegar a <code>00:00</code> se entrega automáticamente.</p>
+            </div>
+          </div>
+          <div class="rule-box">
+            <span class="rule-icon" aria-hidden="true">🔒</span>
+            <div>
+              <h3>Sin Verificación Parcial</h3>
+              <p>Durante el intento solo marcás tus respuestas y navegás libremente sin pistas ni correcciones previas.</p>
+            </div>
+          </div>
+          <div class="rule-box">
+            <span class="rule-icon" aria-hidden="true">🎓</span>
+            <div>
+              <h3>Aprobación con &ge; 60%</h3>
+              <p>Necesitás al menos 8 respuestas completamente correctas sobre 12 para aprobar el simulacro.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="exam-start-actions">
+          <button type="button" id="btn-start-exam" class="btn btn-primary btn-lg">
+            Comenzar Simulacro
+          </button>
+        </div>
+      </div>
+
+      <!-- 3.B Pantalla de Examen en Curso -->
+      <div id="exam-active" class="hidden">
+        <!-- Barra superior interna de progreso y navegación rápida -->
+        <div class="panel-card exam-hud">
+          <div class="exam-hud-top">
+            <div class="exam-progress-info">
+              <span id="exam-step-counter" class="exam-step-badge">Pregunta 1 de 12</span>
+              <span id="exam-answered-counter" class="exam-answered-text">Respondidas: 0 de 12</span>
+            </div>
+
+            <div class="exam-timer-box" id="exam-inline-timer-box">
+              <span class="exam-timer-icon" aria-hidden="true">⏱️</span>
+              <span id="exam-inline-timer" class="exam-timer-digits">30:00</span>
+            </div>
+          </div>
+
+          <div class="exam-progress-track" aria-hidden="true">
+            <div id="exam-progress-fill" class="exam-progress-fill" style="width: 0%"></div>
+          </div>
+
+          <!-- Grilla numerada de navegación rápida 1..12 -->
+          <div id="exam-question-nav" class="exam-question-nav" aria-label="Navegación de preguntas del simulacro">
+            <!-- Botones 1..12 generados dinámicamente -->
+          </div>
+        </div>
+
+        <!-- Contenedor de la pregunta actual del simulacro -->
+        <div id="exam-question-stage" class="questions-stack"></div>
+
+        <!-- Controles inferiores de avance y entrega -->
+        <div class="panel-card exam-footer-controls">
+          <div class="exam-step-buttons">
+            <button type="button" id="btn-exam-prev" class="btn btn-outline">
+              &larr; Anterior
+            </button>
+            <button type="button" id="btn-exam-next" class="btn btn-outline">
+              Siguiente &rarr;
+            </button>
+          </div>
+
+          <button type="button" id="btn-finish-exam" class="btn btn-danger">
+            Finalizar e intentar entrega
+          </button>
+        </div>
+      </div>
+
+      <!-- 3.C Pantalla de Resultados Finales del Simulacro -->
+      <div id="exam-results" class="hidden">
+        <div id="exam-summary-card" class="panel-card exam-summary-card">
+          <!-- Resumen dinámico de nota, porcentaje, estado y tiempo empleado -->
+        </div>
+
+        <div class="results-section-header">
+          <h3>Revisión detallada pregunta por pregunta</h3>
+          <p>Repasá tus elecciones comparadas con la solución de cátedra y su justificación teórica.</p>
+        </div>
+
+        <div id="exam-results-list" class="questions-stack"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =====================================================================
+       MODAL ACCESIBLE DE CONFIRMACIÓN (ENTREGA / REINICIO)
+       ===================================================================== -->
+  <div id="confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <h3 id="modal-title" class="modal-title">Confirmar acción</h3>
+      <p id="modal-message" class="modal-message"></p>
+      <div class="modal-actions">
+        <button type="button" id="btn-modal-cancel" class="btn btn-outline">Cancelar</button>
+        <button type="button" id="btn-modal-confirm" class="btn btn-primary">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       PIE DE PÁGINA ACADÉMICO
+       ===================================================================== -->
+  <footer class="app-footer">
+    <div class="container footer-inner">
+      <p>
+        <strong>Lenguajes III</strong> · Ingeniería en Informática — Universidad Católica de Salta (UCASAL)
+      </p>
+      <p class="footer-sub">Banco de estudio interactivo: 30 preguntas teóricas y prácticas con justificación.</p>
+    </div>
+  </footer>
+
+  <!-- Scripts separados con rutas relativas limpias (zero-config para Vercel) -->
+  <script src="./questions.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
